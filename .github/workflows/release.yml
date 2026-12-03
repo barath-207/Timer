@@ -37,7 +37,7 @@ jobs:
           name: Chrona-x86_64-AppImage
           path: release/Chrona-x86_64.AppImage
       - name: Publish Chrona v0.1.0 release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'release: publish Chrona v0.1.0'
+        if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'release: publish Chrona v0.1.0'"
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.0
