@@ -34,7 +34,7 @@ The SVG application mark is converted to the PNG bundle icon with `rsvg-convert`
 
 ## Data
 
-The application stores its SQLite database in the OS application data directory. Timer state is persisted with UTC timestamps, so elapsed time is derived from timestamps and survives window hiding, app restarts and system sleep. Export and import are available from Settings.
+The application stores its SQLite database in the OS application data directory. Timer state is persisted with UTC timestamps, so elapsed time is derived from timestamps and survives window hiding, app restarts and system sleep. JSON export is available from Settings. Database restore, global shortcuts, automatic startup registration, and operating-system idle sensing are not yet implemented.
 
 ## License
 
