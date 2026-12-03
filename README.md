@@ -26,10 +26,11 @@ npm run tauri dev
 
 ```bash
 npm run build
+rsvg-convert -w 512 -h 512 src-tauri/icons/icon.svg -o src-tauri/icons/icon.png
 npm run tauri build -- --bundles appimage
 ```
 
-The AppImage is emitted under `src-tauri/target/release/bundle/appimage/`.
+The SVG application mark is converted to the PNG bundle icon with `rsvg-convert` (Fedora: install `librsvg2-tools`). The AppImage is emitted under `src-tauri/target/release/bundle/appimage/`.
 
 ## Data
 
