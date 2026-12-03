@@ -45,6 +45,7 @@ export default function App(){
  const addTask=async(start:boolean)=>{const name=taskName.trim();if(!name)return;try{const t=await invoke<Task>("create_task",{input:{name,color:palette[tasks.length%palette.length],favorite:false}});setTaskName("");await refresh();if(start)await invoke("start_session",{taskId:t.id});await refresh();notify(start?"Task started.":"Task added.")}catch(e){notify(String(e))}};
  const playTask=async(t:Task)=>{try{if(active?.taskId===t.id){await invoke(active.paused?"resume_session":"pause_session")}else{await invoke("start_session",{taskId:t.id})}await refresh()}catch(e){notify(String(e))}};
  const stop=async()=>{try{await invoke("stop_session");await refresh();notify("Session saved.")}catch(e){notify(String(e))}};
+ const startFirstTask=()=>{if(tasks[0])void playTask(tasks[0]);else document.getElementById("quick-task")?.focus()};
  const favorite=async(t:Task)=>{try{await invoke("set_favorite",{taskId:t.id,favorite:!t.favorite});await refresh()}catch(e){notify(String(e))}};
  const archive=async(id:number)=>{try{await invoke("archive_task",{taskId:id});await refresh()}catch(e){notify(String(e))}};
  const addProject=async()=>{if(!projectName.trim())return;try{await invoke("create_project",{name:projectName.trim(),color:palette[projects.length%palette.length]});setProjectName("");await refresh()}catch(e){notify(String(e))}};
@@ -76,7 +77,56 @@ export default function App(){
      <div className="page-heading"><div><div className="eyebrow">{todayText.toUpperCase()}</div><h1>{hello}<b>.</b></h1><p>A little progress, one focused minute at a time.</p></div><span className="date-chip"><Clock3 size={14}/>{new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric"}).format(new Date())}</span></div>
      <div className="focus-panel">
       <div className="focus-top"><span className="focus-label"><i className="focus-pulse"/>{timerMode==="stopwatch"?(active&&!active.paused?"IN THE FLOW":active?.paused?"ON PAUSE":"YOUR FOCUS SPACE"):"A MOMENT FOR YOU"}</span><div className="focus-mode-switch"><button className={timerMode==="stopwatch"?"active":""} onClick={()=>setTimerMode("stopwatch")}><Timer size={13}/> Stopwatch</button><button className={timerMode==="countdown"?"active":""} onClick={()=>setTimerMode("countdown")}><Target size={13}/> Countdown</button></div></div>
-      {timerMode==="stopwatch"?<><div className="timer-readout"><span>{clock(used).slice(0,2)}</span><i>:</i><span>{clock(used).slice(3,5)}</span><i>:</i><span>{clock(used).slice(6,8)}</span></div><div className="active-task-line">{active?<><i className="task-color-dot" style={{background:activeTask?.color||"var(--accent)"}}/><strong>{active.taskName}</strong><em>·</em><span>{active.paused?"Paused session":"Currently tracking"}</span></>:<span>Choose a task below to begin</span>}</div><div className="focus-controls">{active?<><button className="primary-control" onClick={()=>void playTask(activeTask!)}>{active.paused?<Play size={15} fill="currentColor"/>:<Pause size={15} fill="currentColor"/>}{active.paused?"Resume":"Pause"}</button><button className="secondary-control" onClick={()=>void stop()}><Square size={13} fill="currentColor"/> Stop session</button></>:<button className="primary-control" onClick={()=>tasks[0]?void playTask(tasks[0]):document.getElementById("quick-task")?.focus()}><Play size={15} fill="currentColor"/> {tasks.length?"Start a task":"Create your first task"}</button>}</div></>:<><div className="timer-readout"><span>{clock(countdown).slice(0,2)}</span><i>:</i><span>{clock(countdown).slice(3,5)}</span><i>:</i><span>{clock(countdown).slice(6,8)}</span></div><div className="countdown-presets">{[5,10,15,25,30,45,60].map(m=><button key={m} className={total===m*60?"chosen":""} onClick={()=>preset(m)}>{m}m</button>)}</div><div className="countdown-custom"><label><input type="number" min="0" max="99" value={Math.floor(total/3600)} onChange={e=>setDuration(Number(e.target.value),Math.floor(total%3600/60),total%60)}/> <span>HRS</span></label><b>:</b><label><input type="number" min="0" max="59" value={Math.floor(total%3600/60)} onChange={e=>setDuration(Math.floor(total/3600),Number(e.target.value),total%60)}/> <span>MIN</span></label><b>:</b><label><input type="number" min="0" max="59" value={total%60} onChange={e=>setDuration(Math.floor(total/3600),Math.floor(total%3600/60),Number(e.target.value))}/> <span>SEC</span></label></div><div className="focus-controls"><button className="primary-control" onClick={countPaused?countdownStart:countdownPause}>{countPaused?<Play size={15} fill="currentColor"/>:<Pause size={15} fill="currentColor"}/>{countPaused?"Start focus":"Pause"}</button><button className="secondary-control" onClick={()=>{setEndAt(null);setCountPaused(true);setCountdown(total)}}>Reset</button></div><div className="countdown-note">{active?"Countdown runs alongside "+active.taskName:"Runs independently from your task stopwatch."}</div></>}
+      {timerMode === "stopwatch" ? (
+        <>
+          <div className="timer-readout">
+            <span>{clock(used).slice(0,2)}</span><i>:</i><span>{clock(used).slice(3,5)}</span><i>:</i><span>{clock(used).slice(6,8)}</span>
+          </div>
+          <div className="active-task-line">
+            {active ? (
+              <>
+                <i className="task-color-dot" style={{background:activeTask?.color||"var(--accent)"}} />
+                <strong>{active.taskName}</strong><em>·</em><span>{active.paused ? "Paused session" : "Currently tracking"}</span>
+              </>
+            ) : <span>Choose a task below to begin</span>}
+          </div>
+          <div className="focus-controls">
+            {active ? (
+              <>
+                <button className="primary-control" onClick={() => void playTask(activeTask!)}>
+                  {active.paused ? <Play size={15} fill="currentColor" /> : <Pause size={15} fill="currentColor" />}
+                  {active.paused ? "Resume" : "Pause"}
+                </button>
+                <button className="secondary-control" onClick={() => void stop()}><Square size={13} fill="currentColor" /> Stop session</button>
+              </>
+            ) : (
+              <button className="primary-control" onClick={startFirstTask}><Play size={15} fill="currentColor" /> {tasks.length ? "Start a task" : "Create your first task"}</button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="timer-readout">
+            <span>{clock(countdown).slice(0,2)}</span><i>:</i><span>{clock(countdown).slice(3,5)}</span><i>:</i><span>{clock(countdown).slice(6,8)}</span>
+          </div>
+          <div className="countdown-presets">{[5,10,15,25,30,45,60].map(m => <button key={m} className={total===m*60 ? "chosen" : ""} onClick={() => preset(m)}>{m}m</button>)}</div>
+          <div className="countdown-custom">
+            <label><input type="number" min="0" max="99" value={Math.floor(total/3600)} onChange={e => setDuration(Number(e.target.value),Math.floor(total%3600/60),total%60)} /> <span>HRS</span></label>
+            <b>:</b>
+            <label><input type="number" min="0" max="59" value={Math.floor(total%3600/60)} onChange={e => setDuration(Math.floor(total/3600),Number(e.target.value),total%60)} /> <span>MIN</span></label>
+            <b>:</b>
+            <label><input type="number" min="0" max="59" value={total%60} onChange={e => setDuration(Math.floor(total/3600),Math.floor(total%3600/60),Number(e.target.value))} /> <span>SEC</span></label>
+          </div>
+          <div className="focus-controls">
+            <button className="primary-control" onClick={countPaused ? countdownStart : countdownPause}>
+              {countPaused ? <Play size={15} fill="currentColor" /> : <Pause size={15} fill="currentColor" />}
+              {countPaused ? "Start focus" : "Pause"}
+            </button>
+            <button className="secondary-control" onClick={() => {setEndAt(null);setCountPaused(true);setCountdown(total)}}>Reset</button>
+          </div>
+          <div className="countdown-note">{active ? "Countdown runs alongside " + active.taskName : "Runs independently from your task stopwatch."}</div>
+        </>
+      )}
       <div className="focus-bottom"><span><Sparkles size={13}/> {timerMode==="stopwatch"?"Every minute adds up.":"Make space for focused work."}</span><span>LOCAL TIME · {new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(new Date(now))}</span></div>
      </div>
      <div className="today-grid"><div className="section-card task-card"><div className="section-header"><div><div className="section-kicker">KEEP THE MOMENTUM</div><h2>Pick up where you left off</h2></div><button className="text-link" onClick={()=>setPage("tasks")}>All tasks <ArrowRight size={14}/></button></div><div className="quick-add"><Plus size={17}/><input id="quick-task" value={taskName} onChange={e=>setTaskName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&void addTask(false)} placeholder="What are you working on?"/>{taskName.trim()&&<button title="Create and start" onClick={()=>void addTask(true)}><Play size={13} fill="currentColor"/></button>}</div><div className="task-list">{shownTasks.slice(0,5).map(t=><TaskItem key={t.id} task={t} projects={projects} active={active} onPlay={()=>void playTask(t)} onHeart={()=>void favorite(t)} onArchive={()=>void archive(t.id)} onAssign={projectId=>void invoke("assign_task_project",{taskId:t.id,projectId}).then(refresh).catch(e=>notify(String(e)))}/>)}{!shownTasks.length&&<Empty title="Your next great session starts here" body="Add a task above. No forms, no fuss."/>}</div></div>
