@@ -2,6 +2,8 @@ mod store;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::Manager;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
 pub struct AppState(pub Mutex<store::Database>);
 
@@ -59,9 +61,31 @@ pub fn run() {
             if let Some(parent) = db_path.parent() { std::fs::create_dir_all(parent)?; }
             let db = store::Database::new(&db_path).expect("initialize Chrona database");
             app.manage(AppState(Mutex::new(db)));
+            let show = MenuItem::with_id(app, "show", "Show Chrona", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Chrona", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &quit])?;
+            let icon = app.default_window_icon().cloned().expect("Chrona window icon is configured");
+            TrayIconBuilder::new().icon(icon).menu(&menu)
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "show" => { if let Some(window) = app.get_webview_window("main") { let _ = window.show(); let _ = window.set_focus(); } }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                        let app = tray.app_handle();
+                        if let Some(window) = app.get_webview_window("main") { let _ = window.show(); let _ = window.set_focus(); }
+                    }
+                }).build(app)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![list_tasks, create_task, set_favorite, archive_task, assign_task_project, list_projects, create_project, active_session, start_session, pause_session, resume_session, stop_session, list_sessions, delete_session, update_session, create_manual_session, export_data])
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running Chrona");
 }
