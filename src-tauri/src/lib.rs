@@ -42,7 +42,7 @@ fn list_sessions(from: String, to: String, state: tauri::State<AppState>) -> Res
 #[tauri::command]
 fn delete_session(session_id: i64, state: tauri::State<AppState>) -> Result<(), String> { state.0.lock().map_err(|e|e.to_string())?.delete_session(session_id).map_err(|e|e.to_string()) }
 #[tauri::command]
-fn update_session(session_id: i64, started_at: String, ended_at: String, state: tauri::State<AppState>) -> Result<(), String> { state.0.lock().map_err(|e|e.to_string())?.update_session(session_id, &started_at, &ended_at).map_err(|e|e.to_string()) }
+fn update_session(session_id: i64, task_id: i64, started_at: String, ended_at: String, state: tauri::State<AppState>) -> Result<(), String> { state.0.lock().map_err(|e|e.to_string())?.update_session(session_id, task_id, &started_at, &ended_at).map_err(|e|e.to_string()) }
 #[tauri::command]
 fn create_manual_session(input: SessionInput, state: tauri::State<AppState>) -> Result<store::Session, String> { state.0.lock().map_err(|e|e.to_string())?.create_manual_session(input.task_id, &input.started_at, input.ended_at.as_deref(), input.note.as_deref()).map_err(|e|e.to_string()) }
 #[tauri::command]
