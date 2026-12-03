@@ -22,6 +22,12 @@ fn set_favorite(task_id: i64, favorite: bool, state: tauri::State<AppState>) -> 
 #[tauri::command]
 fn archive_task(task_id: i64, state: tauri::State<AppState>) -> Result<(), String> { state.0.lock().map_err(|e|e.to_string())?.archive_task(task_id).map_err(|e|e.to_string()) }
 #[tauri::command]
+fn assign_task_project(task_id:i64, project_id:Option<i64>, state:tauri::State<AppState>)->Result<(),String>{state.0.lock().map_err(|e|e.to_string())?.assign_task_project(task_id,project_id).map_err(|e|e.to_string())}
+#[tauri::command]
+fn list_projects(state:tauri::State<AppState>)->Result<Vec<store::Project>,String>{state.0.lock().map_err(|e|e.to_string())?.list_projects().map_err(|e|e.to_string())}
+#[tauri::command]
+fn create_project(name:String,color:String,state:tauri::State<AppState>)->Result<store::Project,String>{state.0.lock().map_err(|e|e.to_string())?.create_project(name,color).map_err(|e|e.to_string())}
+#[tauri::command]
 fn active_session(state: tauri::State<AppState>) -> Result<Option<store::Session>, String> { state.0.lock().map_err(|e|e.to_string())?.active_session().map_err(|e|e.to_string()) }
 #[tauri::command]
 fn start_session(task_id: i64, state: tauri::State<AppState>) -> Result<store::Session, String> { state.0.lock().map_err(|e|e.to_string())?.start_session(task_id).map_err(|e|e.to_string()) }
@@ -55,7 +61,7 @@ pub fn run() {
             app.manage(AppState(Mutex::new(db)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_tasks, create_task, set_favorite, archive_task, active_session, start_session, pause_session, resume_session, stop_session, list_sessions, delete_session, update_session, create_manual_session, export_data])
+        .invoke_handler(tauri::generate_handler![list_tasks, create_task, set_favorite, archive_task, assign_task_project, list_projects, create_project, active_session, start_session, pause_session, resume_session, stop_session, list_sessions, delete_session, update_session, create_manual_session, export_data])
         .run(tauri::generate_context!())
         .expect("error while running Chrona");
 }
