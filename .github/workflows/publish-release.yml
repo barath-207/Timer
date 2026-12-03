@@ -1,0 +1,33 @@
+name: Publish Chrona release
+on:
+  push:
+    branches: [main]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: "github.event.head_commit.message == 'release: publish Chrona v0.1.0'"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download verified AppImage artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Chrona-x86_64-AppImage
+          run-id: 47064225901
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release
+      - name: Verify downloaded package
+        run: test -s release/Chrona-x86_64.AppImage
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          target_commitish: ${{ github.sha }}
+          name: Chrona v0.1.0
+          body: |
+            First preview release of Chrona, an offline-first desktop time tracker.
+
+            Download `Chrona-x86_64.AppImage` for 64-bit Linux.
+          files: release/Chrona-x86_64.AppImage
+          generate_release_notes: true
